@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>User Tracker</title>
+</head>
+<body>
+
+<h2>User Location Tracking</h2>
+<p>Status: <span id="msg">Waiting for GPS...</span></p>
+
+<script src="firebase-config.js"></script>
+
+<script>
+let geofence;
+
+db.ref("geofence").on("value", snap => {
+  geofence = snap.val();
+});
+
+function distance(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLon = (lon2-lon1) * Math.PI/180;
+  const a =
+    Math.sin(dLat/2)**2 +
+    Math.cos(lat1*Math.PI/180) *
+    Math.cos(lat2*Math.PI/180) *
+    Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+navigator.geolocation.watchPosition(pos => {
+  if (!geofence) return;
+
+  let d = distance(
+    pos.coords.latitude,
+    pos.coords.longitude,
+    geofence.lat,
+    geofence.lng
+  );
+
+  let status = d > geofence.radius ? "EXITED CAMPUS" : "INSIDE CAMPUS";
+
+  db.ref("status").set(status);
+  document.getElementById("msg").innerText = status;
+
+}, () => {
+  db.ref("status").set("LOCATION OFF");
+  document.getElementById("msg").innerText = "Location OFF";
+});
+</script>
+
+</body>
+</html>

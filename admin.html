@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin – Campus Geofence</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+body { font-family: Arial; }
+#map { height: 400px; }
+</style>
+</head>
+<body>
+
+<h2>Admin Dashboard</h2>
+<p>Click map to set campus center</p>
+Radius (meters): <input id="radius" value="300"><br><br>
+
+<div id="map"></div>
+
+<h3>User Status: <span id="status">Waiting...</span></h3>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="firebase-config.js"></script>
+
+<script>
+let map = L.map('map').setView([13.0827, 80.2707], 16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+let circle;
+
+map.on('click', e => {
+  let r = document.getElementById("radius").value;
+  if (circle) map.removeLayer(circle);
+
+  circle = L.circle(e.latlng, { radius: r }).addTo(map);
+
+  db.ref("geofence").set({
+    lat: e.latlng.lat,
+    lng: e.latlng.lng,
+    radius: r
+  });
+});
+
+db.ref("status").on("value", snap => {
+  document.getElementById("status").innerText = snap.val();
+});
+</script>
+
+</body>
+</html>
